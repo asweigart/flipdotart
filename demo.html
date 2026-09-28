@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FlipDotArtDisplay Demo</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font: 14px/1.4 system-ui, sans-serif;
+      background: #f4f4f4;
+      color: #111;
+    }
+    main { max-width: 900px; margin: 0 auto; }
+    #displayFrame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 1;
+      min-width: 160px;
+      min-height: 80px;
+      max-width: 100%;
+    }
+    #display {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid #bbb;
+    }
+    #displayResizeHandle {
+      position: absolute;
+      right: 1px;
+      bottom: 1px;
+      width: 20px;
+      height: 20px;
+      cursor: nwse-resize;
+      touch-action: none;
+      z-index: 10;
+    }
+    #displayResizeHandle::after {
+      content: "";
+      position: absolute;
+      right: 3px;
+      bottom: 3px;
+      width: 9px;
+      height: 9px;
+      border-right: 2px solid rgba(255,255,255,.85);
+      border-bottom: 2px solid rgba(255,255,255,.85);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 12px 0;
+    }
+    .controls + .controls { margin-top: -4px; }
+    button, select, input, textarea { font: inherit; }
+    button {
+      min-width: 38px;
+      min-height: 34px;
+      cursor: pointer;
+    }
+    input[type="number"] { width: 72px; padding: 6px 8px; }
+    select { padding: 6px 8px; }
+    #pattern { min-width: 190px; }
+    textarea {
+      width: 100%;
+      min-height: 190px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      resize: vertical;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <div id="displayFrame">
+    <div id="display"></div>
+    <div id="displayResizeHandle" role="separator" aria-label="Resize display" title="Drag to resize display"></div>
+  </div>
+
+  <div class="controls" aria-label="Grid and demo controls">
+    <label>Width <input id="gridWidth" type="number" min="1" step="1" value="40"></label>
+    <label>Height <input id="gridHeight" type="number" min="1" step="1" value="20"></label>
+    <button id="resizeGrid" title="Resize grid" aria-label="Resize grid">↔</button>
+
+    <label>
+      Demo
+      <select id="pattern">
+        <option value="vertical">Vertical stripes</option>
+        <option value="vertical-snake">Vertical stripes — snake</option>
+        <option value="horizontal">Horizontal stripes</option>
+        <option value="horizontal-snake">Horizontal stripes — snake</option>
+        <option value="diagonal">Diagonal sweep</option>
+        <option value="diagonal-zigzag">Diagonal zigzag</option>
+        <option value="checkerboard">Checkerboard</option>
+        <option value="random">Random</option>
+        <option value="random-seeded">Random — seeded</option>
+        <option value="spiral-in">Spiral in</option>
+        <option value="spiral-out">Spiral out</option>
+        <option value="clock">Clock rotate</option>
+        <option value="center-out">Center out</option>
+        <option value="edges-in">Edges in</option>
+        <option value="pinwheel">Pinwheel</option>
+        <option value="quadrant-wave">Quadrant wave</option>
+        <option value="curtains-in">Curtains in</option>
+        <option value="curtains-out">Curtains out</option>
+        <option value="row-ripple">Row ripple</option>
+        <option value="column-ripple">Column ripple</option>
+        <option value="diamond-out">Diamond out</option>
+        <option value="diamond-in">Diamond in</option>
+        <option value="four-corners">Four corners</option>
+        <option value="venetian-blinds">Venetian blinds</option>
+        <option value="anti-diagonal">Anti-diagonal sweep</option>
+        <option value="anti-diagonal-zigzag">Anti-diagonal zigzag</option>
+        <option value="top-bottom-in">Top + bottom in</option>
+        <option value="top-bottom-out">Top + bottom out</option>
+        <option value="cross-out">Cross out</option>
+        <option value="x-out">X out</option>
+        <option value="square-radar">Square radar</option>
+        <option value="sine-wave">Sine wave</option>
+        <option value="block-weave">Block weave</option>
+        <option value="center-sweep">Center sweep</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="controls" aria-label="Playback controls">
+    <button id="load" title="Load sequence" aria-label="Load sequence">⭳</button>
+    <button id="play" title="Play" aria-label="Play">▶</button>
+    <button id="pause" title="Pause" aria-label="Pause">⏸</button>
+    <button id="clear" title="Clear display" aria-label="Clear display">⌫</button>
+    <button id="prev" title="Previous flip" aria-label="Previous flip">⏮</button>
+    <button id="next" title="Next flip" aria-label="Next flip">⏭</button>
+
+    <input id="gotoIndex" type="number" min="0" step="1" value="0" aria-label="Flip index">
+    <button id="goto" title="Go to flip" aria-label="Go to flip">↪</button>
+
+    <label>
+      Speed
+      <select id="speed">
+        <option value="0.1">0.1x</option>
+        <option value="0.5">0.5x</option>
+        <option value="1" selected>1x</option>
+        <option value="2">2x</option>
+        <option value="3">3x</option>
+        <option value="10">10x</option>
+        <option value="100">100x</option>
+      </select>
+    </label>
+
+    <label><input id="loop" type="checkbox"> Loop</label>
+    <label><input id="interactive" type="checkbox"> Click/tap</label>
+  </div>
+
+  <textarea id="sequence" spellcheck="false">[[0,0,10],[1,1,10],[2,2,10],[3,3,10],[4,4,10],[5,5,10],[6,6,10],[7,7,10],[8,7,10],[9,6,10],[10,5,10],[11,4,10],[12,3,10],[13,2,10],[14,1,10],[15,0,10]]</textarea>
+</main>
+
+<script src="flipdot-art-display.js"></script>
+<script>
+  const DEFAULT_DELAY = 10;
+  const displayFrame = document.getElementById('displayFrame');
+  const displayElement = document.getElementById('display');
+  const displayResizeHandle = document.getElementById('displayResizeHandle');
+  const sequenceInput = document.getElementById('sequence');
+  const widthInput = document.getElementById('gridWidth');
+  const heightInput = document.getElementById('gridHeight');
+  const patternSelect = document.getElementById('pattern');
+  const speedSelect = document.getElementById('speed');
+  const loopInput = document.getElementById('loop');
+  const interactiveInput = document.getElementById('interactive');
+
+  let display;
+
+  function createDisplay(width, height) {
+    if (display) {
+      display.destroy();
+      display = null;
+    }
+
+    // Make recreation unambiguous even if an older library build left a canvas behind.
+    displayElement.replaceChildren();
+
+    display = new FlipDotArtDisplay(
+      displayElement,
+      width,
+      height,
+      'white',
+      'black',
+      'rounded',
+      2,
+      {
+        loop: loopInput.checked,
+        interactive: interactiveInput.checked,
+        speed: Number(speedSelect.value)
+      }
+    );
+
+    // Reapply UI state explicitly after every reconstruction.
+    display.setLoop(loopInput.checked);
+    display.setInteractive(interactiveInput.checked);
+    display.setSpeed(Number(speedSelect.value));
+
+  }
+
+  function cells(width, height) {
+    const result = [];
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) result.push([x, y]);
+    }
+    return result;
+  }
+
+  function withDelay(coords, delay = DEFAULT_DELAY) {
+    return coords.map(([x, y]) => [x, y, delay]);
+  }
+
+  function mulberry32(seed) {
+    return function () {
+      let t = seed += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffle(coords, rng = Math.random) {
+    for (let i = coords.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [coords[i], coords[j]] = [coords[j], coords[i]];
+    }
+    return coords;
+  }
+
+  const patterns = {
+    vertical(width, height) {
+      const out = [];
+      for (let x = 0; x < width; x++) {
+        for (let y = 0; y < height; y++) out.push([x, y]);
+      }
+      return withDelay(out);
+    },
+
+    'vertical-snake'(width, height) {
+      const out = [];
+      for (let x = 0; x < width; x++) {
+        if (x % 2 === 0) {
+          for (let y = 0; y < height; y++) out.push([x, y]);
+        } else {
+          for (let y = height - 1; y >= 0; y--) out.push([x, y]);
+        }
+      }
+      return withDelay(out);
+    },
+
+    horizontal(width, height) {
+      return withDelay(cells(width, height));
+    },
+
+    'horizontal-snake'(width, height) {
+      const out = [];
+      for (let y = 0; y < height; y++) {
+        if (y % 2 === 0) {
+          for (let x = 0; x < width; x++) out.push([x, y]);
+        } else {
+          for (let x = width - 1; x >= 0; x--) out.push([x, y]);
+        }
+      }
+      return withDelay(out);
+    },
+
+    diagonal(width, height) {
+      const out = [];
+      for (let d = 0; d < width + height - 1; d++) {
+        for (let y = 0; y < height; y++) {
+          const x = d - y;
+          if (x >= 0 && x < width) out.push([x, y]);
+        }
+      }
+      return withDelay(out);
+    },
+
+    'diagonal-zigzag'(width, height) {
+      const out = [];
+      for (let d = 0; d < width + height - 1; d++) {
+        const band = [];
+        for (let y = 0; y < height; y++) {
+          const x = d - y;
+          if (x >= 0 && x < width) band.push([x, y]);
+        }
+        if (d % 2) band.reverse();
+        out.push(...band);
+      }
+      return withDelay(out);
+    },
+
+    checkerboard(width, height) {
+      const out = [];
+      for (const parity of [0, 1]) {
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            if ((x + y) % 2 === parity) out.push([x, y]);
+          }
+        }
+      }
+      return withDelay(out);
+    },
+
+    random(width, height) {
+      return withDelay(shuffle(cells(width, height)));
+    },
+
+    'random-seeded'(width, height) {
+      return withDelay(shuffle(cells(width, height), mulberry32(0)));
+    },
+
+    'spiral-in'(width, height) {
+      const out = [];
+      let left = 0;
+      let right = width - 1;
+      let top = 0;
+      let bottom = height - 1;
+
+      while (left <= right && top <= bottom) {
+        for (let x = left; x <= right; x++) out.push([x, top]);
+        top++;
+        for (let y = top; y <= bottom; y++) out.push([right, y]);
+        right--;
+        if (top <= bottom) {
+          for (let x = right; x >= left; x--) out.push([x, bottom]);
+          bottom--;
+        }
+        if (left <= right) {
+          for (let y = bottom; y >= top; y--) out.push([left, y]);
+          left++;
+        }
+      }
+      return withDelay(out);
+    },
+
+    'spiral-out'(width, height) {
+      const inward = patterns['spiral-in'](width, height);
+      return inward.reverse();
+    },
+
+    clock(width, height) {
+      const cx = (width - 1) / 2;
+      const cy = (height - 1) / 2;
+      const out = cells(width, height);
+      out.sort((a, b) => {
+        function key([x, y]) {
+          const dx = x - cx;
+          const dy = y - cy;
+          let angle = Math.atan2(dx, -dy);
+          if (angle < 0) angle += 2 * Math.PI;
+          return [angle, dx * dx + dy * dy];
+        }
+        const ka = key(a);
+        const kb = key(b);
+        return ka[0] - kb[0] || ka[1] - kb[1];
+      });
+      return withDelay(out);
+    },
+
+    'center-out'(width, height) {
+      const cx = (width - 1) / 2;
+      const cy = (height - 1) / 2;
+      const out = cells(width, height);
+      out.sort((a, b) => {
+        function key([x, y]) {
+          const dx = x - cx;
+          const dy = y - cy;
+          return [dx * dx + dy * dy, Math.atan2(dy, dx)];
+        }
+        const ka = key(a);
+        const kb = key(b);
+        return ka[0] - kb[0] || ka[1] - kb[1];
+      });
+      return withDelay(out);
+    },
+
+    'edges-in'(width, height) {
+      const out = cells(width, height);
+      out.sort((a, b) => {
+        const ra = Math.min(a[0], a[1], width - 1 - a[0], height - 1 - a[1]);
+        const rb = Math.min(b[0], b[1], width - 1 - b[0], height - 1 - b[1]);
+        return ra - rb || a[1] - b[1] || a[0] - b[0];
+      });
+      return withDelay(out);
+    },
+
+    pinwheel(width, height) {
+      const cx = (width - 1) / 2;
+      const cy = (height - 1) / 2;
+      const out = cells(width, height);
+      out.sort((a, b) => {
+        function key([x, y]) {
+          const dx = x - cx;
+          const dy = y - cy;
+          let angle = Math.atan2(dx, -dy);
+          if (angle < 0) angle += 2 * Math.PI;
+          const folded = angle % Math.PI;
+          const side = angle >= Math.PI ? 1 : 0;
+          return [folded, side, dx * dx + dy * dy];
+        }
+        const ka = key(a);
+        const kb = key(b);
+        return ka[0] - kb[0] || ka[1] - kb[1] || ka[2] - kb[2];
+      });
+      return withDelay(out);
+    },
+
+    'quadrant-wave'(width, height) {
+      const cx = (width - 1) / 2;
+      const cy = (height - 1) / 2;
+      const out = cells(width, height);
+
+      function quadrant(dx, dy) {
+        if (dx >= 0 && dy < 0) return 0;
+        if (dx >= 0 && dy >= 0) return 1;
+        if (dx < 0 && dy >= 0) return 2;
+        return 3;
+      }
+
+      out.sort((a, b) => {
+        function key([x, y]) {
+          const dx = x - cx;
+          const dy = y - cy;
+          return [dx * dx + dy * dy, quadrant(dx, dy), Math.atan2(dy, dx)];
+        }
+        const ka = key(a);
+        const kb = key(b);
+        return ka[0] - kb[0] || ka[1] - kb[1] || ka[2] - kb[2];
+      });
+      return withDelay(out);
+    },
+
+    'curtains-in'(width, height) {
+      const out = [];
+      let left = 0;
+      let right = width - 1;
+      let pass = 0;
+      while (left <= right) {
+        const columns = left === right ? [left] : [left, right];
+        for (const x of columns) {
+          if (pass % 2 === 0) {
+            for (let y = 0; y < height; y++) out.push([x, y]);
+          } else {
+            for (let y = height - 1; y >= 0; y--) out.push([x, y]);
+          }
+          pass++;
+        }
+        left++;
+        right--;
+      }
+      return withDelay(out);
+    },
+
+    'curtains-out'(width, height) {
+      const cx = (width - 1) / 2;
+      const columns = Array.from({ length: width }, (_, x) => x);
+      columns.sort((a, b) => Math.abs(a - cx) - Math.abs(b - cx) || a - b);
+      const out = [];
+      columns.forEach((x, i) => {
+        if (i % 2 === 0) {
+          for (let y = 0; y < height; y++) out.push([x, y]);
+        } else {
+          for (let y = height - 1; y >= 0; y--) out.push([x, y]);
+        }
+      });
+      return withDelay(out);
+    },
+
+    'row-ripple'(width, height) {
+      const cy = (height - 1) / 2;
+      const rows = Array.from({ length: height }, (_, y) => y);
+      rows.sort((a, b) => Math.abs(a - cy) - Math.abs(b - cy) || a - b);
+      const out = [];
+      rows.forEach((y, i) => {
+        if (i % 2 === 0) {
+          for (let x = 0; x < width; x++) out.push([x, y]);
+        } else {
+          for (let x = width - 1; x >= 0; x--) out.push([x, y]);
+        }
+      });
+      return withDelay(out);
+    },
+
+    'column-ripple'(width, height) {
+      const cx = (width - 1) / 2;
+      const columns = Array.from({ length: width }, (_, x) => x);
+      columns.sort((a, b) => Math.abs(a - cx) - Math.abs(b - cx) || a - b);
+      const out = [];
+      columns.forEach((x, i) => {
+        if (i % 2 === 0) {
+          for (let y = 0; y < height; y++) out.push([x, y]);
+        } else {
+          for (let y = height - 1; y >= 0; y--) out.push([x, y]);
+        }
+      });
+      return withDelay(out);
+    },
+
+    'diamond-out'(width, height) {
+      const cx = (width - 1) / 2;
+      const cy = (height - 1) / 2;
+      const out = cells(width, height);
+      out.sort((a, b) => {
+        const da = Math.abs(a[0] - cx) + Math.abs(a[1] - cy);
+        const db = Math.abs(b[0] - cx) + Math.abs(b[1] - cy);
+        const aa = Math.atan2(a[1] - cy, a[0] - cx);
+        const ab = Math.atan2(b[1] - cy, b[0] - cx);
+        return da - db || aa - ab;
+      });
+      return withDelay(out);
+    },
+
+    'diamond-in'(width, height) {
+      return patterns['diamond-out'](width, height).reverse();
+    },
+
+    'four-corners'(width, height) {
+      const corners = [[0, 0], [width - 1, 0], [width - 1, height - 1], [0, height - 1]];
+      const out = cells(width, height);
+      out.sort((a, b) => {
+        function key([x, y]) {
+          let bestDistance = Infinity;
+          let bestCorner = 0;
+          corners.forEach(([cx, cy], i) => {
+            const d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+            if (d < bestDistance) {
+              bestDistance = d;
+              bestCorner = i;
+            }
+          });
+          return [bestDistance, bestCorner, y, x];
+        }
+        const ka = key(a);
+        const kb = key(b);
+        return ka[0] - kb[0] || ka[1] - kb[1] || ka[2] - kb[2] || ka[3] - kb[3];
+      });
+      return withDelay(out);
+    },
+
+    'venetian-blinds'(width, height) {
+      const out = [];
+      for (const parity of [0, 1]) {
+        for (let y = parity; y < height; y += 2) {
+          if (y % 4 < 2) {
+            for (let x = 0; x < width; x++) out.push([x, y]);
+          } else {
+            for (let x = width - 1; x >= 0; x--) out.push([x, y]);
+          }
+        }
+      }
+      return withDelay(out);
+    },
+
+    'anti-diagonal'(width, height) {
+      const out = [];
+      for (let d = 0; d < width + height - 1; d++) {
+        for (let y = 0; y < height; y++) {
+          const x = width - 1 - (d - y);
+          if (x >= 0 && x < width) out.push([x, y]);
+        }
+      }
+      return withDelay(out);
+    },
+
+    'anti-diagonal-zigzag'(width, height) {
+      const out = [];
+      for (let d = 0; d < width + height - 1; d++) {
+        const band = [];
+        for (let y = 0; y < height; y++) {
+          const x = width - 1 - (d - y);
+          if (x >= 0 && x < width) band.push([x, y]);
+        }
+        if (d % 2) band.reverse();
+        out.push(...band);
+      }
+      return withDelay(out);
+    },
+
+    'top-bottom-in'(width, height) {
+      const out = [];
+      let top = 0;
+      let bottom = height - 1;
+      let pass = 0;
+      while (top <= bottom) {
+        const rows = top === bottom ? [top] : [top, bottom];
+        for (const y of rows) {
+          if (pass % 2 === 0) {
+            for (let x = 0; x < width; x++) out.push([x, y]);
+          } else {
+            for (let x = width - 1; x >= 0; x--) out.push([x, y]);
+          }
+          pass++;
+        }
+        top++;
+        bottom--;
+      }
+      return withDelay(out);
+    },
+
+    'top-bottom-out'(width, height) {
+      const cy = (height - 1) / 2;
+      const rows = Array.from({ length: height }, (_, y) => y);
+      rows.sort((a, b) => Math.abs(a - cy) - Math.abs(b - cy) || a - b);
+      const out = [];
+      rows.forEach((y, i) => {
+        if (i % 2 === 0) {
+          for (let x = 0; x < width; x++) out.push([x, y]);
+        } else {
+          for (let x = width - 1; x >= 0; x--) out.push([x, y]);
+        }
+      });
+      return withDelay(out);
+    },
+
+    'cross-out'(width, height) {
+      const cx = (width - 1) / 2;
+      const cy = (height - 1) / 2;
+      const out = cells(width, height);
+      out.sort((a, b) => {
+        const da = Math.min(Math.abs(a[0] - cx), Math.abs(a[1] - cy));
+        const db = Math.min(Math.abs(b[0] - cx), Math.abs(b[1] - cy));
+        const ra = Math.abs(a[0] - cx) + Math.abs(a[1] - cy);
+        const rb = Math.abs(b[0] - cx) + Math.abs(b[1] - cy);
+        return da - db || ra - rb || a[1] - b[1] || a[0] - b[0];
+      });
+      return withDelay(out);
+    },
+
+    'x-out'(width, height) {
+      const out = cells(width, height);
+      const sx = width > 1 ? 1 / (width - 1) : 0;
+      const sy = height > 1 ? 1 / (height - 1) : 0;
+      out.sort((a, b) => {
+        function key([x, y]) {
+          const nx = x * sx;
+          const ny = y * sy;
+          const d = Math.min(Math.abs(nx - ny), Math.abs(nx + ny - 1));
+          const center = Math.abs(nx - 0.5) + Math.abs(ny - 0.5);
+          return [d, center, y, x];
+        }
+        const ka = key(a);
+        const kb = key(b);
+        return ka[0] - kb[0] || ka[1] - kb[1] || ka[2] - kb[2] || ka[3] - kb[3];
+      });
+      return withDelay(out);
+    },
+
+    'square-radar'(width, height) {
+      const cx = (width - 1) / 2;
+      const cy = (height - 1) / 2;
+      const out = cells(width, height);
+      out.sort((a, b) => {
+        function key([x, y]) {
+          const dx = x - cx;
+          const dy = y - cy;
+          const ring = Math.max(Math.abs(dx), Math.abs(dy));
+          let angle = Math.atan2(dx, -dy);
+          if (angle < 0) angle += 2 * Math.PI;
+          return [ring, angle];
+        }
+        const ka = key(a);
+        const kb = key(b);
+        return ka[0] - kb[0] || ka[1] - kb[1];
+      });
+      return withDelay(out);
+    },
+
+    'sine-wave'(width, height) {
+      const out = cells(width, height);
+      const period = Math.max(1, height);
+      out.sort((a, b) => {
+        const wa = a[0] + 1.75 * Math.sin((a[1] / period) * Math.PI * 2);
+        const wb = b[0] + 1.75 * Math.sin((b[1] / period) * Math.PI * 2);
+        return wa - wb || a[1] - b[1] || a[0] - b[0];
+      });
+      return withDelay(out);
+    },
+
+    'block-weave'(width, height) {
+      const out = cells(width, height);
+      out.sort((a, b) => {
+        function key([x, y]) {
+          const bx = Math.floor(x / 2);
+          const by = Math.floor(y / 2);
+          const band = bx + by;
+          const local = (y % 2) * 2 + (x % 2);
+          return [band, by % 2 ? -bx : bx, local];
+        }
+        const ka = key(a);
+        const kb = key(b);
+        return ka[0] - kb[0] || ka[1] - kb[1] || ka[2] - kb[2];
+      });
+      return withDelay(out);
+    },
+
+    'center-sweep'(width, height) {
+      const cx = (width - 1) / 2;
+      const cy = (height - 1) / 2;
+      const out = cells(width, height);
+      out.sort((a, b) => {
+        function key([x, y]) {
+          const dx = x - cx;
+          const dy = y - cy;
+          let angle = Math.atan2(dy, dx);
+          if (angle < 0) angle += 2 * Math.PI;
+          const radius = Math.hypot(dx, dy);
+          return [Math.floor(radius), angle, radius];
+        }
+        const ka = key(a);
+        const kb = key(b);
+        return ka[0] - kb[0] || ka[1] - kb[1] || ka[2] - kb[2];
+      });
+      return withDelay(out);
+    }
+  };
+
+  function currentDimensions() {
+    const width = Math.max(1, Math.floor(Number(widthInput.value) || 1));
+    const height = Math.max(1, Math.floor(Number(heightInput.value) || 1));
+    widthInput.value = width;
+    heightInput.value = height;
+    return { width, height };
+  }
+
+  function generateSelectedPattern() {
+    const name = patternSelect.value;
+    const { width, height } = currentDimensions();
+    const generator = patterns[name];
+    const sequence = generator(width, height);
+    sequenceInput.value = JSON.stringify(sequence);
+    // Loading a demo must not alter the current grid. Playback uses invert(),
+    // so running the same complete demo twice toggles all of its cells back.
+    display.load(sequence);
+    return true;
+  }
+
+  function resizeGrid() {
+    const { width, height } = currentDimensions();
+    createDisplay(width, height);
+
+    generateSelectedPattern();
+  }
+
+  function loadSequence() {
+    try {
+      const sequence = JSON.parse(sequenceInput.value);
+      display.load(sequence);
+    } catch (error) {
+      console.error('Invalid sequence:', error);
+    }
+  }
+
+  document.getElementById('resizeGrid').addEventListener('click', resizeGrid);
+  widthInput.addEventListener('change', resizeGrid);
+  heightInput.addEventListener('change', resizeGrid);
+  widthInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') resizeGrid();
+  });
+  heightInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') resizeGrid();
+  });
+  patternSelect.addEventListener('change', generateSelectedPattern);
+
+  document.getElementById('load').addEventListener('click', loadSequence);
+  document.getElementById('play').addEventListener('click', () => display.play());
+  document.getElementById('pause').addEventListener('click', () => display.pause());
+  document.getElementById('clear').addEventListener('click', () => {
+    display.pause();
+    display.clearAll();
+    try {
+      display.load(JSON.parse(sequenceInput.value));
+    } catch (error) {
+      console.error('Invalid sequence after clear:', error);
+    }
+  });
+  document.getElementById('next').addEventListener('click', () => display.next());
+  document.getElementById('prev').addEventListener('click', () => display.prev());
+  document.getElementById('goto').addEventListener('click', () => {
+    const n = Number(document.getElementById('gotoIndex').value);
+    try {
+      const sequence = JSON.parse(sequenceInput.value);
+      display.pause();
+      display.clearAll();
+      display.load(sequence);
+      display.goto(n);
+    } catch (error) {
+      console.error('Invalid sequence:', error);
+    }
+  });
+  speedSelect.addEventListener('change', (event) => {
+    display.setSpeed(Number(event.target.value));
+  });
+  loopInput.addEventListener('change', (event) => {
+    display.setLoop(event.target.checked);
+  });
+  interactiveInput.addEventListener('change', (event) => {
+    if (!display) return;
+    display.setInteractive(event.target.checked);
+  });
+
+  let resizeStart = null;
+
+  displayResizeHandle.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    const rect = displayFrame.getBoundingClientRect();
+    resizeStart = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      width: rect.width,
+      height: rect.height
+    };
+    displayFrame.style.aspectRatio = 'auto';
+    displayResizeHandle.setPointerCapture(event.pointerId);
+  });
+
+  displayResizeHandle.addEventListener('pointermove', (event) => {
+    if (!resizeStart || event.pointerId !== resizeStart.pointerId) return;
+    const parentWidth = displayFrame.parentElement.clientWidth;
+    const width = Math.max(160, Math.min(parentWidth, resizeStart.width + event.clientX - resizeStart.x));
+    const height = Math.max(80, resizeStart.height + event.clientY - resizeStart.y);
+    displayFrame.style.width = `${Math.round(width)}px`;
+    displayFrame.style.height = `${Math.round(height)}px`;
+  });
+
+  function finishDisplayResize(event) {
+    if (!resizeStart || event.pointerId !== resizeStart.pointerId) return;
+    resizeStart = null;
+    if (displayResizeHandle.hasPointerCapture(event.pointerId)) {
+      displayResizeHandle.releasePointerCapture(event.pointerId);
+    }
+  }
+
+  displayResizeHandle.addEventListener('pointerup', finishDisplayResize);
+  displayResizeHandle.addEventListener('pointercancel', finishDisplayResize);
+
+  const initialDimensions = currentDimensions();
+  createDisplay(initialDimensions.width, initialDimensions.height);
+  generateSelectedPattern();
+</script>
+</body>
+</html>
