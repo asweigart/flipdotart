@@ -91,40 +91,62 @@
     <label>
       Demo
       <select id="pattern">
-        <option value="vertical">Vertical stripes</option>
-        <option value="vertical-snake">Vertical stripes — snake</option>
+        <option value="vertical">Vertical blinds</option>
+        <option value="vertical-snake">Column snake</option>
         <option value="horizontal">Horizontal stripes</option>
-        <option value="horizontal-snake">Horizontal stripes — snake</option>
+        <option value="horizontal-snake">Zigzag scan</option>
         <option value="diagonal">Diagonal sweep</option>
         <option value="diagonal-zigzag">Diagonal zigzag</option>
-        <option value="checkerboard">Checkerboard</option>
+        <option value="checkerboard">Checkerboard parity</option>
         <option value="random">Random</option>
         <option value="random-seeded">Random — seeded</option>
         <option value="spiral-in">Spiral in</option>
         <option value="spiral-out">Spiral out</option>
-        <option value="clock">Clock rotate</option>
-        <option value="center-out">Center out</option>
-        <option value="edges-in">Edges in</option>
+        <option value="clock">Radial sweep</option>
+        <option value="center-out">Center-out ripple</option>
+        <option value="edges-in">Edge-in collapse</option>
         <option value="pinwheel">Pinwheel</option>
         <option value="quadrant-wave">Quadrant wave</option>
-        <option value="curtains-in">Curtains in</option>
-        <option value="curtains-out">Curtains out</option>
+        <option value="curtains-in">Accordion fold — inward</option>
+        <option value="curtains-out">Accordion fold — outward</option>
         <option value="row-ripple">Row ripple</option>
         <option value="column-ripple">Column ripple</option>
-        <option value="diamond-out">Diamond out</option>
+        <option value="diamond-out">Diamond expansion</option>
         <option value="diamond-in">Diamond in</option>
-        <option value="four-corners">Four corners</option>
+        <option value="four-corners">Corner burst — four corners</option>
         <option value="venetian-blinds">Venetian blinds</option>
         <option value="anti-diagonal">Anti-diagonal sweep</option>
         <option value="anti-diagonal-zigzag">Anti-diagonal zigzag</option>
         <option value="top-bottom-in">Top + bottom in</option>
         <option value="top-bottom-out">Top + bottom out</option>
-        <option value="cross-out">Cross out</option>
-        <option value="x-out">X out</option>
+        <option value="cross-out">Cross reveal</option>
+        <option value="x-out">X reveal</option>
         <option value="square-radar">Square radar</option>
         <option value="sine-wave">Sine wave</option>
         <option value="block-weave">Block weave</option>
-        <option value="center-sweep">Center sweep</option>
+        <option value="center-sweep">Radar sweep</option>
+        <option value="interlaced">Interlaced video</option>
+        <option value="bit-reversal">Bit-reversal order</option>
+        <option value="morton">Morton / Z-order curve</option>
+        <option value="hilbert">Hilbert curve traversal</option>
+        <option value="peano">Peano-style fractal scan</option>
+        <option value="line-wavefront">Angled line wavefront</option>
+        <option value="pendulum">Pendulum sweep</option>
+        <option value="bounce">Bounce path</option>
+        <option value="knight">Knight's tour style</option>
+        <option value="maze">Maze walk</option>
+        <option value="circle-contours">Contour bands — circles</option>
+        <option value="noise-sorted">Noise-sorted reveal</option>
+        <option value="clustered-random">Clustered random</option>
+        <option value="cracks">Cracks spreading</option>
+        <option value="rainfall">Rainfall</option>
+        <option value="dripping-paint">Dripping paint</option>
+        <option value="fire-spread">Fire spread</option>
+        <option value="vortex">Vortex</option>
+        <option value="nested-rectangles">Nested rectangles</option>
+        <option value="mirror-pairs">Mirror pair reveal</option>
+        <option value="low-res-refine">Low-res to high-res refinement</option>
+        <option value="traveling-pulse">Traveling pulse</option>
       </select>
     </label>
   </div>
@@ -234,6 +256,74 @@
       [coords[i], coords[j]] = [coords[j], coords[i]];
     }
     return coords;
+  }
+
+
+  function nextPowerOfTwo(n) {
+    let p = 1;
+    while (p < n) p *= 2;
+    return p;
+  }
+
+  function nextPowerOfThree(n) {
+    let p = 1;
+    while (p < n) p *= 3;
+    return p;
+  }
+
+  function bitReverse(value, bits) {
+    let out = 0;
+    for (let i = 0; i < bits; i++) {
+      out = (out << 1) | ((value >> i) & 1);
+    }
+    return out;
+  }
+
+  function mortonCode(x, y) {
+    let code = 0;
+    for (let bit = 0; bit < 16; bit++) {
+      code |= ((x >> bit) & 1) << (bit * 2);
+      code |= ((y >> bit) & 1) << (bit * 2 + 1);
+    }
+    return code >>> 0;
+  }
+
+  function hilbertRotate(n, x, y, rx, ry) {
+    if (ry === 0) {
+      if (rx === 1) {
+        x = n - 1 - x;
+        y = n - 1 - y;
+      }
+      [x, y] = [y, x];
+    }
+    return [x, y];
+  }
+
+  function hilbertIndex(x, y, n) {
+    let d = 0;
+    for (let s = n >> 1; s > 0; s >>= 1) {
+      const rx = (x & s) ? 1 : 0;
+      const ry = (y & s) ? 1 : 0;
+      d += s * s * ((3 * rx) ^ ry);
+      [x, y] = hilbertRotate(s, x, y, rx, ry);
+    }
+    return d;
+  }
+
+  function peanoCode(x, y, size) {
+    let code = 0;
+    for (let scale = Math.floor(size / 3); scale >= 1; scale = Math.floor(scale / 3)) {
+      const gx = Math.floor(x / scale) % 3;
+      const gy = Math.floor(y / scale) % 3;
+      const localX = gy % 2 === 0 ? gx : 2 - gx;
+      code = code * 9 + gy * 3 + localX;
+      if (scale === 1) break;
+    }
+    return code;
+  }
+
+  function coordKey(x, y) {
+    return `${x},${y}`;
   }
 
   const patterns = {
@@ -548,9 +638,10 @@
 
     'venetian-blinds'(width, height) {
       const out = [];
-      for (const parity of [0, 1]) {
-        for (let y = parity; y < height; y += 2) {
-          if (y % 4 < 2) {
+      const stride = Math.min(4, Math.max(1, height));
+      for (let offset = 0; offset < stride; offset++) {
+        for (let y = offset; y < height; y += stride) {
+          if (((y - offset) / stride) % 2 === 0) {
             for (let x = 0; x < width; x++) out.push([x, y]);
           } else {
             for (let x = width - 1; x >= 0; x--) out.push([x, y]);
@@ -676,11 +767,12 @@
 
     'sine-wave'(width, height) {
       const out = cells(width, height);
-      const period = Math.max(1, height);
+      const period = Math.max(1, width);
+      const amplitude = Math.max(1, height * 0.18);
       out.sort((a, b) => {
-        const wa = a[0] + 1.75 * Math.sin((a[1] / period) * Math.PI * 2);
-        const wb = b[0] + 1.75 * Math.sin((b[1] / period) * Math.PI * 2);
-        return wa - wb || a[1] - b[1] || a[0] - b[0];
+        const wa = a[1] + amplitude * Math.sin((a[0] / period) * Math.PI * 2);
+        const wb = b[1] + amplitude * Math.sin((b[0] / period) * Math.PI * 2);
+        return wa - wb || a[0] - b[0] || a[1] - b[1];
       });
       return withDelay(out);
     },
@@ -718,6 +810,475 @@
         const ka = key(a);
         const kb = key(b);
         return ka[0] - kb[0] || ka[1] - kb[1] || ka[2] - kb[2];
+      });
+      return withDelay(out);
+    },
+
+    interlaced(width, height) {
+      const out = [];
+      for (const parity of [0, 1]) {
+        for (let y = parity; y < height; y += 2) {
+          if (y % 4 < 2) {
+            for (let x = 0; x < width; x++) out.push([x, y]);
+          } else {
+            for (let x = width - 1; x >= 0; x--) out.push([x, y]);
+          }
+        }
+      }
+      return withDelay(out);
+    },
+
+    'bit-reversal'(width, height) {
+      const bits = Math.max(1, Math.ceil(Math.log2(Math.max(1, width))));
+      const columns = Array.from({ length: width }, (_, x) => x);
+      columns.sort((a, b) => bitReverse(a, bits) - bitReverse(b, bits));
+      const out = [];
+      columns.forEach((x, i) => {
+        if (i % 2 === 0) {
+          for (let y = 0; y < height; y++) out.push([x, y]);
+        } else {
+          for (let y = height - 1; y >= 0; y--) out.push([x, y]);
+        }
+      });
+      return withDelay(out);
+    },
+
+    morton(width, height) {
+      const out = cells(width, height);
+      out.sort((a, b) => mortonCode(a[0], a[1]) - mortonCode(b[0], b[1]));
+      return withDelay(out);
+    },
+
+    hilbert(width, height) {
+      const n = nextPowerOfTwo(Math.max(width, height));
+      const out = cells(width, height);
+      out.sort((a, b) => hilbertIndex(a[0], a[1], n) - hilbertIndex(b[0], b[1], n));
+      return withDelay(out);
+    },
+
+    peano(width, height) {
+      const n = nextPowerOfThree(Math.max(width, height));
+      const out = cells(width, height);
+      out.sort((a, b) => peanoCode(a[0], a[1], n) - peanoCode(b[0], b[1], n));
+      return withDelay(out);
+    },
+
+    'line-wavefront'(width, height) {
+      const angle = Math.PI / 6;
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      const out = cells(width, height);
+      out.sort((a, b) => {
+        const pa = a[0] * dx + a[1] * dy;
+        const pb = b[0] * dx + b[1] * dy;
+        return pa - pb || a[1] - b[1] || a[0] - b[0];
+      });
+      return withDelay(out);
+    },
+
+    pendulum(width, height) {
+      const out = [];
+      for (let y = 0; y < height; y++) {
+        const back = width <= 1 ? 0 : Math.min(width - 1, y % Math.min(5, width));
+        if (y % 2 === 0) {
+          for (let x = back; x < width; x++) out.push([x, y]);
+          for (let x = back - 1; x >= 0; x--) out.push([x, y]);
+        } else {
+          const start = width - 1 - back;
+          for (let x = start; x >= 0; x--) out.push([x, y]);
+          for (let x = start + 1; x < width; x++) out.push([x, y]);
+        }
+      }
+      return withDelay(out);
+    },
+
+    bounce(width, height) {
+      const total = width * height;
+      const out = [];
+      const seen = new Set();
+      let seedIndex = 0;
+
+      while (out.length < total) {
+        while (seedIndex < total) {
+          const sx = seedIndex % width;
+          const sy = Math.floor(seedIndex / width);
+          seedIndex++;
+          if (!seen.has(coordKey(sx, sy))) {
+            let x = sx;
+            let y = sy;
+            let vx = width > 1 ? 1 : 0;
+            let vy = height > 1 ? (seedIndex % 2 ? 1 : -1) : 0;
+            const states = new Set();
+
+            for (let steps = 0; steps < Math.max(8, total * 4); steps++) {
+              const ck = coordKey(x, y);
+              if (!seen.has(ck)) {
+                seen.add(ck);
+                out.push([x, y]);
+              }
+              const sk = `${x},${y},${vx},${vy}`;
+              if (states.has(sk)) break;
+              states.add(sk);
+
+              if (x + vx < 0 || x + vx >= width) vx *= -1;
+              if (y + vy < 0 || y + vy >= height) vy *= -1;
+              if (vx === 0 && vy === 0) break;
+              x += vx;
+              y += vy;
+            }
+            break;
+          }
+        }
+      }
+      return withDelay(out);
+    },
+
+    knight(width, height) {
+      const moves = [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+      const seen = new Set();
+      const out = [];
+      let current = [0, 0];
+
+      function validMoves(x, y) {
+        return moves
+          .map(([dx, dy]) => [x + dx, y + dy])
+          .filter(([nx, ny]) => nx >= 0 && nx < width && ny >= 0 && ny < height && !seen.has(coordKey(nx, ny)));
+      }
+
+      while (out.length < width * height) {
+        const ck = coordKey(current[0], current[1]);
+        if (!seen.has(ck)) {
+          seen.add(ck);
+          out.push(current);
+        }
+        const candidates = validMoves(current[0], current[1]);
+        if (candidates.length) {
+          candidates.sort((a, b) => validMoves(a[0], a[1]).length - validMoves(b[0], b[1]).length || a[1] - b[1] || a[0] - b[0]);
+          current = candidates[0];
+        } else {
+          let best = null;
+          let bestD = Infinity;
+          for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+              if (seen.has(coordKey(x, y))) continue;
+              const d = (x - current[0]) ** 2 + (y - current[1]) ** 2;
+              if (d < bestD) {
+                bestD = d;
+                best = [x, y];
+              }
+            }
+          }
+          current = best;
+        }
+      }
+      return withDelay(out);
+    },
+
+    maze(width, height) {
+      const rng = mulberry32(424242);
+      const out = [];
+      const seen = new Set();
+      const start = [Math.floor((width - 1) / 2), Math.floor((height - 1) / 2)];
+      const stack = [start];
+      seen.add(coordKey(start[0], start[1]));
+      out.push(start);
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+
+      while (stack.length) {
+        const [x, y] = stack[stack.length - 1];
+        const options = shuffle(dirs.map(d => d.slice()), rng)
+          .map(([dx, dy]) => [x + dx, y + dy])
+          .filter(([nx, ny]) => nx >= 0 && nx < width && ny >= 0 && ny < height && !seen.has(coordKey(nx, ny)));
+        if (!options.length) {
+          stack.pop();
+          continue;
+        }
+        const next = options[0];
+        seen.add(coordKey(next[0], next[1]));
+        out.push(next);
+        stack.push(next);
+      }
+      return withDelay(out);
+    },
+
+    'circle-contours'(width, height) {
+      const cx = (width - 1) / 2;
+      const cy = (height - 1) / 2;
+      const out = cells(width, height);
+      out.sort((a, b) => {
+        const ra = Math.hypot(a[0] - cx, a[1] - cy);
+        const rb = Math.hypot(b[0] - cx, b[1] - cy);
+        const ba = Math.floor(ra + 0.5);
+        const bb = Math.floor(rb + 0.5);
+        const aa = Math.atan2(a[1] - cy, a[0] - cx);
+        const ab = Math.atan2(b[1] - cy, b[0] - cx);
+        return ba - bb || aa - ab || ra - rb;
+      });
+      return withDelay(out);
+    },
+
+    'noise-sorted'(width, height) {
+      const out = cells(width, height);
+      function noise(x, y) {
+        return Math.sin(x * 0.47) + Math.sin(y * 0.61) + 0.8 * Math.sin((x + y) * 0.23) + 0.55 * Math.sin(x * 0.13 - y * 0.37);
+      }
+      out.sort((a, b) => noise(a[0], a[1]) - noise(b[0], b[1]) || a[1] - b[1] || a[0] - b[0]);
+      return withDelay(out);
+    },
+
+    'clustered-random'(width, height) {
+      const rng = mulberry32(987654321);
+      const total = width * height;
+      const seen = new Set();
+      const out = [];
+      const frontier = [];
+      const seedCount = Math.min(total, Math.max(1, Math.round(Math.sqrt(total) / 3)));
+
+      while (frontier.length < seedCount) {
+        const x = Math.floor(rng() * width);
+        const y = Math.floor(rng() * height);
+        const k = coordKey(x, y);
+        if (!seen.has(k)) {
+          seen.add(k);
+          out.push([x, y]);
+          frontier.push([x, y]);
+        }
+      }
+
+      while (out.length < total) {
+        if (!frontier.length) {
+          const next = cells(width, height).find(([x, y]) => !seen.has(coordKey(x, y)));
+          seen.add(coordKey(next[0], next[1]));
+          out.push(next);
+          frontier.push(next);
+          continue;
+        }
+        const fi = Math.floor(rng() * frontier.length);
+        const [x, y] = frontier[fi];
+        const neighbors = shuffle([[1,0],[-1,0],[0,1],[0,-1]], rng)
+          .map(([dx, dy]) => [x + dx, y + dy])
+          .filter(([nx, ny]) => nx >= 0 && nx < width && ny >= 0 && ny < height && !seen.has(coordKey(nx, ny)));
+        if (!neighbors.length) {
+          frontier.splice(fi, 1);
+          continue;
+        }
+        const next = neighbors[0];
+        seen.add(coordKey(next[0], next[1]));
+        out.push(next);
+        frontier.push(next);
+      }
+      return withDelay(out);
+    },
+
+    cracks(width, height) {
+      const rng = mulberry32(13579);
+      const total = width * height;
+      const seen = new Set();
+      const out = [];
+      const tips = [[Math.floor((width - 1) / 2), Math.floor((height - 1) / 2)]];
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+
+      while (out.length < total) {
+        if (!tips.length) {
+          const next = cells(width, height).find(([x, y]) => !seen.has(coordKey(x, y)));
+          tips.push(next);
+        }
+        const ti = Math.floor(rng() * tips.length);
+        const [x, y] = tips[ti];
+        const ck = coordKey(x, y);
+        if (!seen.has(ck)) {
+          seen.add(ck);
+          out.push([x, y]);
+        }
+        const choices = shuffle(dirs.map(d => d.slice()), rng)
+          .map(([dx, dy]) => [x + dx, y + dy])
+          .filter(([nx, ny]) => nx >= 0 && nx < width && ny >= 0 && ny < height && !seen.has(coordKey(nx, ny)));
+        if (!choices.length) {
+          tips.splice(ti, 1);
+          continue;
+        }
+        tips[ti] = choices[0];
+        if (choices.length > 1 && rng() < 0.28) tips.push(choices[1]);
+      }
+      return withDelay(out);
+    },
+
+    rainfall(width, height) {
+      const rng = mulberry32(24680);
+      const starts = Array.from({ length: width }, () => rng() * Math.max(2, height * 0.5));
+      const speeds = Array.from({ length: width }, () => 0.65 + rng() * 1.2);
+      const out = cells(width, height);
+      out.sort((a, b) => {
+        const ta = starts[a[0]] + a[1] / speeds[a[0]];
+        const tb = starts[b[0]] + b[1] / speeds[b[0]];
+        return ta - tb || a[1] - b[1] || a[0] - b[0];
+      });
+      return withDelay(out);
+    },
+
+    'dripping-paint'(width, height) {
+      const rng = mulberry32(112233);
+      const timed = [];
+      for (let x = 0; x < width; x++) {
+        let t = rng() * Math.max(3, height * 0.8);
+        for (let y = 0; y < height; y++) {
+          t += 0.25 + rng() * (rng() < 0.25 ? 0.35 : 1.7);
+          timed.push([x, y, t]);
+        }
+      }
+      timed.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
+      return withDelay(timed.map(([x, y]) => [x, y]));
+    },
+
+    'fire-spread'(width, height) {
+      const rng = mulberry32(7777777);
+      const out = [];
+      const seen = new Set();
+      const frontier = [];
+      const bottom = shuffle(Array.from({ length: width }, (_, x) => [x, height - 1]), rng);
+      bottom.forEach(cell => {
+        seen.add(coordKey(cell[0], cell[1]));
+        out.push(cell);
+        frontier.push(cell);
+      });
+
+      while (out.length < width * height) {
+        const i = Math.floor(rng() * frontier.length);
+        const [x, y] = frontier[i];
+        const candidates = [[x, y - 1], [x - 1, y - 1], [x + 1, y - 1], [x - 1, y], [x + 1, y]]
+          .filter(([nx, ny]) => nx >= 0 && nx < width && ny >= 0 && ny < height && !seen.has(coordKey(nx, ny)));
+        if (!candidates.length) {
+          frontier.splice(i, 1);
+          if (!frontier.length) {
+            const next = cells(width, height).find(([nx, ny]) => !seen.has(coordKey(nx, ny)));
+            if (next) frontier.push(next);
+          }
+          continue;
+        }
+        const next = candidates[Math.floor(rng() * candidates.length)];
+        seen.add(coordKey(next[0], next[1]));
+        out.push(next);
+        frontier.push(next);
+      }
+      return withDelay(out);
+    },
+
+    vortex(width, height) {
+      const cx = (width - 1) / 2;
+      const cy = (height - 1) / 2;
+      const maxR = Math.max(1, Math.hypot(cx, cy));
+      const out = cells(width, height);
+      out.sort((a, b) => {
+        function key([x, y]) {
+          const dx = x - cx;
+          const dy = y - cy;
+          const r = Math.hypot(dx, dy);
+          let angle = Math.atan2(dy, dx);
+          if (angle < 0) angle += Math.PI * 2;
+          return [r / maxR + angle / (Math.PI * 2) * 0.42, angle, r];
+        }
+        const ka = key(a);
+        const kb = key(b);
+        return ka[0] - kb[0] || ka[1] - kb[1] || ka[2] - kb[2];
+      });
+      return withDelay(out);
+    },
+
+    'nested-rectangles'(width, height) {
+      const out = cells(width, height);
+      out.sort((a, b) => {
+        function key([x, y]) {
+          const ring = Math.min(x, y, width - 1 - x, height - 1 - y);
+          const left = ring;
+          const top = ring;
+          const right = width - 1 - ring;
+          const bottom = height - 1 - ring;
+          let pos;
+          if (y === top) pos = x - left;
+          else if (x === right) pos = (right - left) + (y - top);
+          else if (y === bottom) pos = (right - left) + (bottom - top) + (right - x);
+          else pos = 2 * (right - left) + (bottom - top) + (bottom - y);
+          return [ring, pos];
+        }
+        const ka = key(a);
+        const kb = key(b);
+        return ka[0] - kb[0] || ka[1] - kb[1];
+      });
+      return withDelay(out);
+    },
+
+    'mirror-pairs'(width, height) {
+      const out = [];
+      const seen = new Set();
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < Math.ceil(width / 2); x++) {
+          const pair = [[x, y], [width - 1 - x, y]];
+          for (const [px, py] of pair) {
+            const k = coordKey(px, py);
+            if (!seen.has(k)) {
+              seen.add(k);
+              out.push([px, py]);
+            }
+          }
+        }
+      }
+      return withDelay(out);
+    },
+
+    'low-res-refine'(width, height) {
+      const out = [];
+      const seen = new Set();
+      let spacing = 1;
+      while (spacing * 2 <= Math.max(width, height)) spacing *= 2;
+
+      for (; spacing >= 1; spacing = Math.floor(spacing / 2)) {
+        for (let y = 0; y < height; y += spacing) {
+          for (let x = 0; x < width; x += spacing) {
+            const k = coordKey(x, y);
+            if (!seen.has(k)) {
+              seen.add(k);
+              out.push([x, y]);
+            }
+          }
+        }
+      }
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const k = coordKey(x, y);
+          if (!seen.has(k)) out.push([x, y]);
+        }
+      }
+      return withDelay(out);
+    },
+
+    'traveling-pulse'(width, height) {
+      const steps = Math.max(2, width);
+      const amplitude = Math.max(0, (height - 1) * 0.34);
+      const centers = [];
+      for (let i = 0; i < steps; i++) {
+        const t = steps === 1 ? 0 : i / (steps - 1);
+        centers.push([
+          t * (width - 1),
+          (height - 1) / 2 + amplitude * Math.sin(t * Math.PI * 2)
+        ]);
+      }
+      const out = cells(width, height);
+      out.sort((a, b) => {
+        function key([x, y]) {
+          let bestI = 0;
+          let bestD = Infinity;
+          centers.forEach(([cx, cy], i) => {
+            const d = (x - cx) ** 2 + (y - cy) ** 2;
+            if (d < bestD) {
+              bestD = d;
+              bestI = i;
+            }
+          });
+          return [bestI, bestD];
+        }
+        const ka = key(a);
+        const kb = key(b);
+        return ka[0] - kb[0] || ka[1] - kb[1] || a[1] - b[1] || a[0] - b[0];
       });
       return withDelay(out);
     }
