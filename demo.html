@@ -16,9 +16,9 @@
     main { max-width: 900px; margin: 0 auto; }
     #displayFrame {
       position: relative;
-      width: 100%;
-      aspect-ratio: 2 / 1;
-      min-width: 160px;
+      width: 50%;
+      aspect-ratio: 1 / 1;
+      min-width: 80px;
       min-height: 80px;
       max-width: 100%;
     }
@@ -84,7 +84,7 @@
   </div>
 
   <div class="controls" aria-label="Grid and demo controls">
-    <label>Width <input id="gridWidth" type="number" min="1" step="1" value="40"></label>
+    <label>Width <input id="gridWidth" type="number" min="1" step="1" value="20"></label>
     <label>Height <input id="gridHeight" type="number" min="1" step="1" value="20"></label>
     <button id="resizeGrid" title="Resize grid" aria-label="Resize grid">↔</button>
 
@@ -1387,7 +1387,7 @@
   displayResizeHandle.addEventListener('pointermove', (event) => {
     if (!resizeStart || event.pointerId !== resizeStart.pointerId) return;
     const parentWidth = displayFrame.parentElement.clientWidth;
-    const width = Math.max(160, Math.min(parentWidth, resizeStart.width + event.clientX - resizeStart.x));
+    const width = Math.max(80, Math.min(parentWidth, resizeStart.width + event.clientX - resizeStart.x));
     const height = Math.max(80, resizeStart.height + event.clientY - resizeStart.y);
     displayFrame.style.width = `${Math.round(width)}px`;
     displayFrame.style.height = `${Math.round(height)}px`;
